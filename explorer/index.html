@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Explore the complete SFMTA parking citation archive by violation, date, time, address and block." />
+  <link rel="stylesheet" href="style.css" />
+  <script src="explore.js" defer></script>
+  <title>Citation Archive · Curbside SF</title>
+</head>
+<body>
+  <header><nav class="shell" aria-label="Main">
+    <a class="brand" href="./"><b>P</b> Curbside <span>SF</span></a>
+    <a href="https://blackjack-and-hookers.github.io/Curbside-SF/">Parking guide and map</a>
+  </nav></header>
+  <main class="shell">
+    <h1>San Francisco citation archive</h1>
+    <p id="source" role="status">Loading the DataSF archive…</p>
+    <section class="panel" aria-label="Citation filters">
+      <div class="controls">
+        <label>Violation<select id="violation"><option value="-1">All citations</option></select></label>
+        <label>Period<select id="grain">
+          <option value="all">All dates</option><option value="year">Year</option>
+          <option value="month">Month</option><option value="date">Specific date</option>
+          <option value="weekday">Weekday</option><option value="hour">Hour of day</option>
+        </select></label>
+        <label id="valueField" hidden><span id="valueLabel">Select period</span><select id="periodValue"></select></label>
+        <label id="dateField" hidden>Issue date<input id="issueDate" type="date" /></label>
+      </div>
+      <p id="status" role="status"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="trendTitle">
+      <div class="section-head">
+        <div><h2 id="trendTitle">Citation trends</h2><p id="trendNote">Select a bar to inspect that period.</p></div>
+        <a href="data/annual.png">Archive overview chart</a>
+      </div>
+      <div id="trend" tabindex="0" aria-label="Citation trend, scroll horizontally"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="heatTitle">
+      <div class="section-head"><div><h2 id="heatTitle">Weekday and hour heatmap</h2><p>Local San Francisco time. Select a weekday or hour to see its rankings.</p></div>
+        <a href="data/weekday-hour.png">Archive heatmap image</a></div>
+      <div id="heat" tabindex="0" aria-label="Weekday and hour citation heatmap, scroll horizontally"></div>
+    </section>
+
+    <div class="ranks">
+      <section class="panel" aria-labelledby="addressTitle">
+        <div class="section-head"><h2 id="addressTitle">Most-ticketed addresses</h2><button id="addressCsv" type="button">CSV</button></div>
+        <div id="address" class="rank-table"></div>
+      </section>
+      <section class="panel" aria-labelledby="blockTitle">
+        <div class="section-head"><h2 id="blockTitle">Most-ticketed blocks</h2><button id="blockCsv" type="button">CSV</button></div>
+        <div id="block" class="rank-table"></div>
+      </section>
+    </div>
+    <div class="method">
+      <p>Rankings use addresses as recorded, with case and spacing normalized. Blocks group street addresses by house-number hundreds, such as 900–999. Free-text locations and intersections remain in citation totals and lack an address rank. Early years are sparse and recent dates can still be revised.</p>
+      <p><a href="https://data.sf.gov/d/ab4h-6ztd">DataSF source</a> · <a href="https://github.com/blackjack-and-hookers/Curbside-SF-Analysis">Methods and refresh workflow</a></p>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,15 +1,19 @@
-name: Daily SFMTA citation analysis
+name: Refresh complete citation archive
 on:
   schedule:
-    - cron: '27 15 * * *'
+    - cron: '23 2,8,14,20 * * *'
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ['reports/**']
+    paths-ignore: ['reports/**', 'README.md']
   pull_request:
 
 permissions:
   contents: read
+
+concurrency:
+  group: full-archive-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   test:
@@ -28,28 +32,70 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    permissions:
-      contents: write
-    concurrency:
-      group: daily-report-publication
-      cancel-in-progress: false
+    timeout-minutes: 110
+    outputs:
+      generated: ${{ steps.build.outputs.generated }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: main
+          persist-credentials: false
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
         with:
           version: '0.13.10'
           python-version: '3.13'
-      - name: Download aggregates, reconcile totals and generate figures
-        run: uv run --locked python build.py
-      - name: Publish changed reports
+      - name: Build analysis from the latest DataSF dump
+        id: build
+        env:
+          EVENT: ${{ github.event_name }}
         run: |
+          args=()
+          case "$EVENT" in
+            push|workflow_dispatch) args+=(--force) ;;
+          esac
+          uv run --locked python full_history.py "${args[@]}"
+          if test -s dist/data/source.json; then
+            echo 'generated=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        if: steps.build.outputs.generated == 'true'
+        with:
+          path: dist
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: steps.build.outputs.generated == 'true'
+        with:
+          name: archive-revision
+          path: dist/data/source.json
+          if-no-files-found: error
+
+  publish:
+    if: needs.refresh.outputs.generated == 'true'
+    needs: refresh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+        id: deploy
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: archive-revision
+          path: build-revision
+      - name: Record the published archive revision
+        run: |
+          cp build-revision/source.json reports/latest/full-source.json
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- reports/latest
+          git add reports/latest/full-source.json
           if ! git diff --cached --quiet; then
-            git commit -m 'Refresh SFMTA citation analysis'
+            git commit -m 'Record the published DataSF archive revision'
             git push origin HEAD:main
           fi

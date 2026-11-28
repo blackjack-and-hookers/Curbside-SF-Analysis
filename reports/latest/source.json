@@ -1,0 +1,12 @@
+{
+  "dataset": "ab4h-6ztd",
+  "publisher": "SFMTA via DataSF",
+  "revision": "2026-11-27T00:06:00-08:00",
+  "latest_eligible_issue_time": "2026-11-22T19:57:00.000",
+  "prior_start": "2024-11-01",
+  "start": "2025-11-01",
+  "end_exclusive": "2026-11-01",
+  "timezone": "America/Los_Angeles",
+  "meter_citations": 203553,
+  "preceding_meter_citations": 209625
+}
